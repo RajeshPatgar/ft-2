@@ -1,0 +1,10 @@
+[DEFAULT]
+#user=ocid1.user.oc1..aaaaaaaabktogswkkh2tj6umgpoyalaixkcwtqmkig36a3u2pbjitwj2aqba
+user=ocid1.user.oc1..aaaaaaaauofmu4jqum3jcjtpzlm3s2pexu47xqprftopmbmv46rltnjapv7a
+#fingerprint=84:0c:c1:5c:c1:b9:4d:3d:ee:17:55:da:b5:7e:6b:31
+fingerprint=9c:a7:ca:d9:66:17:fd:6a:fb:4b:72:39:cd:cf:63:e7
+#key_file=C:\FCUBS\AI\advise\TextAdvToXsl\config\oci_fcubs.pem
+key_file=C:\Users\rpatagar\Desktop\FT - 2\oci_api\config\oci_api_key.pem    
+tenancy=ocid1.tenancy.oc1..aaaaaaaaigt4utajpqlcw7ofsuz6m33bufl3nrem3kk6mhryzozdcyjfvtma
+region=uk-london-1
+pass_phrase=test

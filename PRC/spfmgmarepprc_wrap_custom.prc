@@ -1,0 +1,83 @@
+CREATE OR REPLACE PROCEDURE spFmgMARepPrc_Wrap_Custom
+IS
+	IPTRANSACTIONTYPE 		VARCHAR2(2);
+	IPTRANSACTIONNUMBER 	VARCHAR2(16);
+	IPCOMMITFLAG 			VARCHAR2(200);
+	IPTYPEOFREPLICATION 	VARCHAR2(200);
+	tCheck 					NUMBER;
+	OPERRORCODE 			VARCHAR2(20);
+	OPERRORDESC 			VARCHAR2(255);
+	t_DestModuleID			ParamsTbl.ParamText%Type; /* Tarun@HSBC UAT/479 Changes 08-Nov-2018 */
+
+PROCEDURE Dbg(p_msg VARCHAR2) IS
+	l_Msg VARCHAR2(32767);
+BEGIN
+	l_Msg := 'PkgReplicateTxn ==>' || p_Msg;
+	Debug.Pr_Debug('UT', l_Msg);
+END Dbg;
+
+BEGIN
+	Select count(1)
+	into tCheck
+	From asyncprocesstbl
+	where (upper(activity) like('%EOD%') or activity = 'REPLICATE')
+	and Activity='R';
+	
+		--Tarun@HSBC UAT/479 Changes 08-Nov-2018 Start
+		BEGIN
+		  SELECT PARAMTEXT
+			INTO t_DestModuleID
+			FROM PARAMSTBL
+		   WHERE PARAMCODE = 'MACTSETUP'
+			 AND UPPER(PARAMVALUE) = 'DESTINATION'
+			 AND PARAMLANGUAGE = '1033';
+		EXCEPTION
+		  WHEN OTHERS THEN
+			t_DestModuleID := 'FMGTWTR';
+		END;
+	
+		--GLOBAL.PR_INIT('000', 'REPLICATE');
+		--PKGGLOBAL.PR_INIT('FMGTWNR', 'REPLICATE');
+		GLOBAL.PR_INIT('000', 'SYSTEM');
+		PKGGLOBAL.PR_INIT(t_DestModuleID, 'SYSTEM');
+		--Tarun@HSBC UAT/479 Changes 08-Nov-2018 End
+		
+	IF tCheck = 0 Then
+		IPTRANSACTIONTYPE := NULL;
+		IPTRANSACTIONNUMBER := NULL;
+		IPCOMMITFLAG := 'N';
+		IPTYPEOFREPLICATION := 'T';
+
+		--Tarun@HSBC UAT/479 Changes 08-Nov-2018 Start
+		--GLOBAL.PR_INIT('000', 'REPLICATE');
+		--PKGGLOBAL.PR_INIT('FMGTWNR', 'REPLICATE');
+		GLOBAL.PR_INIT('000', 'SYSTEM');
+		PKGGLOBAL.PR_INIT(t_DestModuleID, 'SYSTEM');
+		--Tarun@HSBC UAT/479 Changes 08-Nov-2018 End
+
+		INSERT INTO asyncprocesstbl
+		--FCIS_12.4.0.0.0$HSBCHK_R18 :: Sanjay Ajit :: FCIS14.4 Upgrade :: 15-Oct-2020 :: Starts
+		--Select 'REPLICATE','R' FROM DUAL;
+		Select 'REPLICATE','R', NULL FROM DUAL;
+		--FCIS_12.4.0.0.0$HSBCHK_R18 :: Sanjay Ajit :: FCIS14.4 Upgrade :: 15-Oct-2020 :: Ends
+
+		PkgMasterAccount_Custom.SPREPLICATETXN( IPTRANSACTIONTYPE => IPTRANSACTIONTYPE,
+												IPTRANSACTIONNUMBER => IPTRANSACTIONNUMBER,
+												IPCOMMITFLAG => IPCOMMITFLAG,
+												IPTYPEOFREPLICATION => IPTYPEOFREPLICATION,
+												OPERRORCODE => OPERRORCODE,
+												OPERRORDESC => OPERRORDESC
+													);
+
+			DBG('OPERRORCODE = ' || OPERRORCODE);
+			DBG('OPERRORDESC = ' || OPERRORDESC);
+	Else
+		DBG ('JOB IS ALREADY RUNNING ......');
+	End If;
+	Delete from asyncprocesstbl where activity='REPLICATE';
+Exception WHEN OTHERS THEN
+	DBG('EXCEPTION IS COMING FROM MAIN PROC'||SQLERRM);
+	Dbg(DBMS_UTILITY.FORMAT_ERROR_BACKTRACE);
+	SPINSERTRESULTTBL('I-FAIL','Replication Procedure',SQLERRM,'spFmgMARepPrc_Wrap_Custom','ST_REP_001', 20056,pkgGlobal.AppDate);
+END spFmgMARepPrc_Wrap_Custom;
+/
